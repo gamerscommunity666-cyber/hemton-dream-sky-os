@@ -156,5 +156,33 @@ private fun DrawScope.drawSoftPuff(
         radius = radius,
         center = center
     )
+}Spacer(modifier = Modifier.size(6.dp))
+Text("Voice Assistant")
+}
+OutlinedButton(
+onClick = onOpenHemtonApp,
+modifier = Modifier.weight(1f),
+shape = RoundedCornerShape(18.dp)
+) {
+Text("Open AI App", color = SkyInkPrimary)
+}
+}
+Spacer(modifier = Modifier.height(8.dp))
+OutlinedButton(
+onClick = onOpenAppSearch,
+modifier = Modifier.fillMaxWidth(),
+shape = RoundedCornerShape(18.dp)
+) {
+Icon(
+imageVector = Icons.Rounded.Search,
+contentDescription = null,
+tint = SkyInkPrimary,
+modifier = Modifier.size(18.dp)
+)
+Spacer(modifier = Modifier.size(6.dp))
+Text("Search Installed Apps", color = SkyInkPrimary)
+}
+}
+}
 }
 
