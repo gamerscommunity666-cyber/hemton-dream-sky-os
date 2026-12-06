@@ -20,25 +20,31 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
 
       - name: Accept Android SDK Licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Generate Gradle Wrapper if missing
+      - name: Locate Project Root & Build Debug APK
         run: |
+          SETTINGS_FILE=$(find . -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle.kts not found anywhere in the repository! Current files:"
+            find . -maxdepth 3 -not -path '*/.*'
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+          echo "Found Gradle project in: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
           if [ ! -f ./gradlew ]; then
             gradle wrapper --gradle-version 8.9
           fi
           chmod +x gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload HEMTON OS Dream Sky APK
         uses: actions/upload-artifact@v4
         with:
           name: HemtonOS-DreamSky-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
           if-no-files-found: error
           
