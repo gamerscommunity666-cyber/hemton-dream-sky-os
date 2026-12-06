@@ -34,12 +34,12 @@ jobs:
               txt = re.sub(r"xmlns:android=\"[^\"]*\"", f"xmlns:android=\"{ns}\"", txt)
               open(m_path, "w").write(txt)
 
-          # 2. Strip stray markdown backticks & FollowUp tags from all Kotlin files
+          # 2. Strip stray markdown backticks, FollowUp, and FeedbackBlock tags from all Kotlin files
           for path in glob.glob("app/src/main/java/**/*.kt", recursive=True):
               lines = open(path).readlines()
               clean = []
               for line in lines:
-                  if "<FollowUp>" in line:
+                  if "<FollowUp>" in line or "<FeedbackBlock>" in line:
                       break
                   if not line.strip().startswith("```"):
                       clean.append(line)
@@ -47,6 +47,24 @@ jobs:
               content = content.replace("apps: List,", "apps: List<AppInfo>,")
               content = content.replace("dockApps: List,", "dockApps: List<AppInfo>,")
               open(path, "w").write(content)
+
+          # 3. Ensure balanced braces before WorkspaceAppGridPage in HomeScreen.kt
+          hs_path = "app/src/main/java/ai/hemton/dreamsky/ui/screens/HomeScreen.kt"
+          if os.path.exists(hs_path):
+              hs = open(hs_path).read()
+              marker = "@Composable\nprivate fun WorkspaceAppGridPage"
+              if marker in hs:
+                  before, after = hs.split(marker, 1)
+                  diff = before.count("{") - before.count("}")
+                  if diff > 0:
+                      before = before + ("}\n" * diff) + "\n"
+                  after_diff = after.count("{") - after.count("}")
+                  if after_diff < 0:
+                      after = after.rstrip()
+                      while after.count("{") < after.count("}") and after.endswith("}"):
+                          after = after[:-1].rstrip()
+                      after += "\n"
+                  open(hs_path, "w").write(before + marker + after)
           '
 
           if [ ! -f ./gradlew ]; then
