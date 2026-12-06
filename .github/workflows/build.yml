@@ -1,10 +1,8 @@
 name: Build Dream Sky APK
-
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,31 +18,24 @@ jobs:
           import glob, re, os
           ns = "http://schemas." + "android.com" + "/apk/res/android"
           m = "app/src/main/AndroidManifest.xml"
-          if os.path.exists(m):
-              open(m, "w").write(re.sub(r"xmlns:android=\"[^\"]*\"", f"xmlns:android=\"{ns}\"", open(m).read()))
+          if os.path.exists(m): open(m, "w").write(re.sub(r"xmlns:android=\"[^\"]*\"", f"xmlns:android=\"{ns}\"", open(m).read()))
           for p in glob.glob("app/src/main/java/**/*.kt", recursive=True):
-              out = []
-              for l in open(p):
-                  if "<FollowUp>" in l or "<FeedbackBlock>" in l: break
-                  if not l.strip().startswith("```"): out.append(l)
-              s = "".join(out).replace("apps: List,", "apps: List<AppInfo>,").replace("dockApps: List,", "dockApps: List<AppInfo>,")
-              open(p, "w").write(s)
+              out = [l for l in open(p) if not l.strip().startswith("```")]
+              s = "".join(out).split("<FollowUp>")[0].split("<FeedbackBlock>")[0]
+              open(p, "w").write(s.replace("apps: List,", "apps: List<AppInfo>,").replace("dockApps: List,", "dockApps: List<AppInfo>,"))
           h = "app/src/main/java/ai/hemton/dreamsky/ui/screens/HomeScreen.kt"
           if os.path.exists(h):
-              lines, out, bal = open(h).readlines(), [], 0
+              lines = open(h).readlines(); out = []; bal = 0
               for l in lines:
-                  if l.startswith("private fun WorkspaceAppGridPage") and bal > 0:
-                      out.insert(-1, "}\n" * bal); bal = 0
-                  out.append(l)
-                  bal += l.count("{") - l.count("}")
+                  if l.startswith("private fun WorkspaceAppGridPage") and bal > 0: out.insert(-1, "}\n" * bal); bal = 0
+                  out.append(l); bal += l.count("{") - l.count("}")
               open(h, "w").write("".join(out))
           '
           [ -f ./gradlew ] || gradle wrapper --gradle-version 8.9
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          chmod +x gradlew && ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: HemtonOS-DreamSky-debug
           path: "**/app/build/outputs/apk/debug/app-debug.apk"
           if-no-files-found: error
-
+          
