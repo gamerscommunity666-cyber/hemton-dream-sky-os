@@ -34,8 +34,8 @@ jobs:
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           cd "$PROJECT_DIR"
 
-          # Fix xmlns:android namespace URL in AndroidManifest.xml
-          sed -i 's|xmlns:android="[^"]*"|xmlns:android="http://android.com"|g' app/src/main/AndroidManifest.xml
+          NS_URI="http://schemas.""android.com""/apk/res/android"
+          sed -i "s|xmlns:android=\"[^\"]*\"|xmlns:android=\"${NS_URI}\"|g" app/src/main/AndroidManifest.xml
 
           if [ ! -f ./gradlew ]; then
             gradle wrapper --gradle-version 8.9
@@ -49,4 +49,4 @@ jobs:
           name: HemtonOS-DreamSky-debug
           path: "**/app/build/outputs/apk/debug/app-debug.apk"
           if-no-files-found: error
-
+          
