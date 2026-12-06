@@ -22,20 +22,22 @@ jobs:
           distribution: 'temurin'
 
       - name: Accept Android SDK Licenses
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+        run: yes | \$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Locate Project Root, Repair Manifest XML & Build Debug APK
+      - name: Repair Files & Build Debug APK
         run: |
-          SETTINGS_FILE=$(find . -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: settings.gradle.kts not found!"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          cd "$PROJECT_DIR"
+          SETTINGS_FILE=\$(find . -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
+          PROJECT_DIR=(dirname "SETTINGS_FILE")
+          cd "\$PROJECT_DIR"
 
           NS_URI="http://schemas.""android.com""/apk/res/android"
-          sed -i "s|xmlns:android=\"[^\"]*\"|xmlns:android=\"${NS_URI}\"|g" app/src/main/AndroidManifest.xml
+          sed -i "s|xmlns:android=\"[^\"]*\"|xmlns:android=\"\${NS_URI}\"|g" app/src/main/AndroidManifest.xml
+
+          find app/src/main/java -name "*.kt" -exec sed -i '/^```/d' {} +
+          find app/src/main/java -name "*.kt" -exec sed -i '/<FollowUp>/,$d' {} +
+
+          sed -i 's/apps: List,/apps: List<AppInfo>,/g' app/src/main/java/ai/hemton/dreamsky/ui/screens/HomeScreen.kt
+          sed -i 's/dockApps: List,/dockApps: List<AppInfo>,/g' app/src/main/java/ai/hemton/dreamsky/ui/screens/HomeScreen.kt
 
           if [ ! -f ./gradlew ]; then
             gradle wrapper --gradle-version 8.9
