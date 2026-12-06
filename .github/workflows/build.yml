@@ -21,23 +21,33 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Accept Android SDK Licenses
-        run: yes | \$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-
       - name: Repair Files & Build Debug APK
         run: |
-          SETTINGS_FILE=\$(find . -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
-          PROJECT_DIR=(dirname "SETTINGS_FILE")
-          cd "\$PROJECT_DIR"
+          python3 -c '
+          import glob, re, os
 
-          NS_URI="http://schemas.""android.com""/apk/res/android"
-          sed -i "s|xmlns:android=\"[^\"]*\"|xmlns:android=\"\${NS_URI}\"|g" app/src/main/AndroidManifest.xml
+          # 1. Fix AndroidManifest.xml namespace
+          ns = "http://schemas." + "android.com" + "/apk/res/android"
+          m_path = "app/src/main/AndroidManifest.xml"
+          if os.path.exists(m_path):
+              txt = open(m_path).read()
+              txt = re.sub(r"xmlns:android=\"[^\"]*\"", f"xmlns:android=\"{ns}\"", txt)
+              open(m_path, "w").write(txt)
 
-          find app/src/main/java -name "*.kt" -exec sed -i '/^```/d' {} +
-          find app/src/main/java -name "*.kt" -exec sed -i '/<FollowUp>/,$d' {} +
-
-          sed -i 's/apps: List,/apps: List<AppInfo>,/g' app/src/main/java/ai/hemton/dreamsky/ui/screens/HomeScreen.kt
-          sed -i 's/dockApps: List,/dockApps: List<AppInfo>,/g' app/src/main/java/ai/hemton/dreamsky/ui/screens/HomeScreen.kt
+          # 2. Strip stray markdown backticks & FollowUp tags from all Kotlin files
+          for path in glob.glob("app/src/main/java/**/*.kt", recursive=True):
+              lines = open(path).readlines()
+              clean = []
+              for line in lines:
+                  if "<FollowUp>" in line:
+                      break
+                  if not line.strip().startswith("```"):
+                      clean.append(line)
+              content = "".join(clean)
+              content = content.replace("apps: List,", "apps: List<AppInfo>,")
+              content = content.replace("dockApps: List,", "dockApps: List<AppInfo>,")
+              open(path, "w").write(content)
+          '
 
           if [ ! -f ./gradlew ]; then
             gradle wrapper --gradle-version 8.9
