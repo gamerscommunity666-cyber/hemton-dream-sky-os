@@ -3,76 +3,48 @@ name: Build Dream Sky APK
 on:
   push:
     branches: [ "main", "master" ]
-  pull_request:
-    branches: [ "main", "master" ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-
       - name: Repair Files & Build Debug APK
         run: |
           python3 -c '
           import glob, re, os
-
-          # 1. Fix AndroidManifest.xml namespace
           ns = "http://schemas." + "android.com" + "/apk/res/android"
-          m_path = "app/src/main/AndroidManifest.xml"
-          if os.path.exists(m_path):
-              txt = open(m_path).read()
-              txt = re.sub(r"xmlns:android=\"[^\"]*\"", f"xmlns:android=\"{ns}\"", txt)
-              open(m_path, "w").write(txt)
-
-          # 2. Strip stray markdown backticks, FollowUp, and FeedbackBlock tags
-          for path in glob.glob("app/src/main/java/**/*.kt", recursive=True):
-              lines = open(path).readlines()
-              clean = []
-              for line in lines:
-                  if "<FollowUp>" in line or "<FeedbackBlock>" in line:
-                      break
-                  if not line.strip().startswith("```"):
-                      clean.append(line)
-              content = "".join(clean)
-              content = content.replace("apps: List,", "apps: List<AppInfo>,")
-              content = content.replace("dockApps: List,", "dockApps: List<AppInfo>,")
-              open(path, "w").write(content)
-
-          # 3. Fix missing closing brace before WorkspaceAppGridPage in HomeScreen.kt
-          hs_path = "app/src/main/java/ai/hemton/dreamsky/ui/screens/HomeScreen.kt"
-          if os.path.exists(hs_path):
-              hs = open(hs_path).read()
-              hs = re.sub(
-                  r"\)\s*\n\s*@Composable\s*\n\s*private fun WorkspaceAppGridPage",
-                  ")\n}\n\n@Composable\nprivate fun WorkspaceAppGridPage",
-                  hs
-              )
-              while hs.count("{") < hs.count("}"):
-                  idx = hs.rfind("}")
-                  hs = hs[:idx] + hs[idx+1:]
-              open(hs_path, "w").write(hs)
+          m = "app/src/main/AndroidManifest.xml"
+          if os.path.exists(m):
+              open(m, "w").write(re.sub(r"xmlns:android=\"[^\"]*\"", f"xmlns:android=\"{ns}\"", open(m).read()))
+          for p in glob.glob("app/src/main/java/**/*.kt", recursive=True):
+              out = []
+              for l in open(p):
+                  if "<FollowUp>" in l or "<FeedbackBlock>" in l: break
+                  if not l.strip().startswith("```"): out.append(l)
+              s = "".join(out).replace("apps: List,", "apps: List<AppInfo>,").replace("dockApps: List,", "dockApps: List<AppInfo>,")
+              open(p, "w").write(s)
+          h = "app/src/main/java/ai/hemton/dreamsky/ui/screens/HomeScreen.kt"
+          if os.path.exists(h):
+              lines, out, bal = open(h).readlines(), [], 0
+              for l in lines:
+                  if l.startswith("private fun WorkspaceAppGridPage") and bal > 0:
+                      out.insert(-1, "}\n" * bal); bal = 0
+                  out.append(l)
+                  bal += l.count("{") - l.count("}")
+              open(h, "w").write("".join(out))
           '
-
-          if [ ! -f ./gradlew ]; then
-            gradle wrapper --gradle-version 8.9
-          fi
+          [ -f ./gradlew ] || gradle wrapper --gradle-version 8.9
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
-
-      - name: Upload HEMTON OS Dream Sky APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: HemtonOS-DreamSky-debug
           path: "**/app/build/outputs/apk/debug/app-debug.apk"
           if-no-files-found: error
-
+          
