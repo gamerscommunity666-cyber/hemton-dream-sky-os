@@ -24,17 +24,19 @@ jobs:
       - name: Accept Android SDK Licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Locate Project Root & Build Debug APK
+      - name: Locate Project Root, Repair Manifest XML & Build Debug APK
         run: |
           SETTINGS_FILE=$(find . -maxdepth 3 -name "settings.gradle.kts" | head -n 1)
           if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: settings.gradle.kts not found anywhere in the repository! Current files:"
-            find . -maxdepth 3 -not -path '*/.*'
+            echo "ERROR: settings.gradle.kts not found!"
             exit 1
           fi
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          echo "Found Gradle project in: $PROJECT_DIR"
           cd "$PROJECT_DIR"
+
+          # Fix xmlns:android namespace URL in AndroidManifest.xml
+          sed -i 's|xmlns:android="[^"]*"|xmlns:android="http://android.com"|g' app/src/main/AndroidManifest.xml
+
           if [ ! -f ./gradlew ]; then
             gradle wrapper --gradle-version 8.9
           fi
@@ -47,4 +49,4 @@ jobs:
           name: HemtonOS-DreamSky-debug
           path: "**/app/build/outputs/apk/debug/app-debug.apk"
           if-no-files-found: error
-          
+
