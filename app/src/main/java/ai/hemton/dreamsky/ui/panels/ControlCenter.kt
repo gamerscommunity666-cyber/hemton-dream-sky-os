@@ -288,13 +288,3 @@ maxLines = 1
 }
 }
 
-<FeedbackBlock>
-  <FeedbackQuestion
-    question="Did this file copy cleanly without formatting breaks?"
-    options="Yes, copied cleanly|Still had formatting issues|Need another file resent"
-  />
-  <FeedbackQuestion
-    question="Which file do you want next?"
-    options="HomeScreen.kt|HemtonOrb.kt|All files uploaded"
-  />
-</FeedbackBlock>
