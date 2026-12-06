@@ -1,0 +1,2 @@
+-keep class ai.hemton.dreamsky.** { *; }
+-dontwarn android.os.SystemProperties
