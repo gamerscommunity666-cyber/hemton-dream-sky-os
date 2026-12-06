@@ -1,21 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://android.com">
 
-    <!-- Package visibility required on Android 11+ (API 30+) to discover launchable apps -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <intent>
-            <action android:name="android.intent.action.VOICE_COMMAND" />
-        </intent>
-        <intent>
-            <action android:name="android.speech.action.WEB_SEARCH" />
-        </intent>
+        <intent><action android:name="android.intent.action.VOICE_COMMAND" /></intent>
+        <intent><action android:name="android.speech.action.WEB_SEARCH" /></intent>
     </queries>
 
-    <!-- Supported hardware & settings permissions -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
@@ -46,14 +40,10 @@
             android:screenOrientation="unspecified"
             android:stateNotNeeded="true"
             android:windowSoftInputMode="adjustPan">
-
-            <!-- Standard App Drawer Entry -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-            <!-- Android System Home Launcher Registration -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
@@ -61,5 +51,4 @@
             </intent-filter>
         </activity>
     </application>
-
 </manifest>
