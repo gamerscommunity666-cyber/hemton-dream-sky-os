@@ -1,8 +1,10 @@
 name: Build Dream Sky APK
+
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,50 +14,11 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Repair Files & Build Debug APK
+      - name: Build Debug APK
         run: |
-          python3 -c '
-          import glob, os
-          ns = "http://schemas." + "android.com" + "/apk/res/android"
-          m = "app/src/main/AndroidManifest.xml"
-          manifest = f"""<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="{ns}">
-              <queries>
-                  <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
-                  <intent><action android:name="android.intent.action.VOICE_COMMAND" /></intent>
-                  <intent><action android:name="android.speech.action.WEB_SEARCH" /></intent>
-              </queries>
-              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-              <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-              <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-              <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-              <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-              <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
-              <application android:allowBackup="true" android:hardwareAccelerated="true" android:icon="@android:drawable/ic_menu_compass" android:label="@string/app_name" android:roundIcon="@android:drawable/ic_menu_compass" android:supportsRtl="true" android:theme="@style/Theme.HemtonDreamSky">
-                  <activity android:name=".MainActivity" android:clearTaskOnLaunch="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:excludeFromRecents="true" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true" android:screenOrientation="unspecified" android:stateNotNeeded="true" android:windowSoftInputMode="adjustPan">
-                      <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
-                      <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
-                  </activity>
-              </application>
-          </manifest>""".lstrip()
-          open(m, "w").write(manifest)
-          for p in glob.glob("app/src/main/java/**/*.kt", recursive=True):
-              out = list(l for l in open(p) if not l.strip().startswith("```"))
-              s = "".join(out).partition("<FollowUp>").__getitem__(0).partition("<FeedbackBlock>").__getitem__(0)
-              open(p, "w").write(s.replace("apps: List,", "apps: List<AppInfo>,").replace("dockApps: List,", "dockApps: List<AppInfo>,"))
-          h = "app/src/main/java/ai/hemton/dreamsky/ui/screens/HomeScreen.kt"
-          if os.path.exists(h):
-              lines = open(h).readlines(); out = list(); bal = 0
-              for l in lines:
-                  if l.startswith("private fun WorkspaceAppGridPage") and bal > 0: out.insert(-1, "}\n" * bal); bal = 0
-                  out.append(l); bal += l.count("{") - l.count("}")
-              open(h, "w").write("".join(out))
-          '
           test -f ./gradlew || gradle wrapper --gradle-version 8.9
-          chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: HemtonOS-DreamSky-debug
